@@ -43,7 +43,7 @@
   <div id="app" class="w-full max-w-md min-h-screen flex flex-col bg-[#0f172a] relative overflow-hidden sm:border-x sm:border-slate-800/80">
     <!-- Top Header -->
     <header class="px-4 pt-3 pb-2.5 flex items-center justify-between border-b border-slate-800/80 glass sticky top-0 z-20">
-      <button id="logo-admin-trigger" class="flex items-center gap-2.5 text-left focus:outline-none">
+      <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 via-pink-500 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/25">
           <i data-lucide="flame" class="w-5 h-5 text-white fill-white/90"></i>
         </div>
@@ -51,14 +51,14 @@
           <h1 class="text-base font-extrabold tracking-tight leading-none">Шиносои!</h1>
           <p id="header-subtitle" class="text-[11px] text-slate-400 mt-0.5"></p>
         </div>
-      </button>
+      </div>
 
       <div class="flex items-center gap-2">
         <span id="db-status-badge" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 border border-slate-700 text-slate-300 flex items-center gap-1">
           <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span id="db-status-label">...</span>
         </span>
-        <button id="admin-btn" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition" title="Админ-панель">
+        <button id="admin-btn" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition" title="Кабинет админа">
           <i data-lucide="shield" class="w-4 h-4"></i>
         </button>
         <button id="lang-toggle-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
@@ -110,9 +110,64 @@
   <script>
     const SUPABASE_URL = 'https://dzoczsiwtuorjbwrspwa.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_1RkQVDOdQR3ktURGRGsbCQ_cI8Xzi-d';
-    const ADMIN_PIN = '7777'; // ПИН-код для входа в админ-панель
+    const BOT_USERNAME = 'shinosoi_meet_bot';
+    const DEFAULT_PIN = '7777';
+
+    const STARS_PRICE = 150;
+    const CRYPTO_PRICE = '3 USDT';
 
     const ALL_INTERESTS = ['Кофе', 'Спорт', 'Путешествия', 'IT', 'Музыка', 'Кино', 'Книги', 'Кулинария', 'Авто', 'Горы'];
+
+    const AI_COMPANIONS = [
+      {
+        id: 'ai_nigora',
+        name: 'Нигора',
+        age: 24,
+        city: 'Душанбе',
+        gradient: 'from-violet-600 via-fuchsia-500 to-rose-500',
+        initials: 'НИ',
+        roleRu: 'Любит кофе, книги и уютные разговоры',
+        roleTj: 'Қаҳва, китоб ва суҳбатҳои самимиро дӯст медорад',
+        greetRu: 'Привет! Я Нигора (ИИ-собеседник). Можем пообщаться на русском или таджикском — расскажи, как проходит твой день?',
+        greetTj: 'Салом! Ман Нигора (ҳамсуҳбати AI). Мо метавонем бо тоҷикӣ ё русӣ гап занем — рӯзи ту чӣ хел мегузарад?'
+      },
+      {
+        id: 'ai_zarina',
+        name: 'Зарина',
+        age: 22,
+        city: 'Худжанд',
+        gradient: 'from-emerald-500 via-teal-500 to-cyan-500',
+        initials: 'ЗА',
+        roleRu: 'Поможет попрактиковать общение и знакомство',
+        roleTj: 'Барои омодагӣ ба шиносоӣ ва суҳбати хуб кӯмак мекунад',
+        greetRu: 'Салом! Я Зарина (ИИ-собеседник). Можем обсудить фильмы, музыку или я подскажу, как красиво начать диалог.',
+        greetTj: 'Салом! Ман Зарина (ҳамсуҳбати AI). Метавонем дар бораи кино, мусиқӣ гап занем ё чӣ гуна суҳбатро зебо оғоз карданро маслиҳат диҳам.'
+      },
+      {
+        id: 'ai_somon',
+        name: 'Сомон',
+        age: 26,
+        city: 'Душанбе',
+        gradient: 'from-sky-500 via-blue-600 to-indigo-600',
+        initials: 'СО',
+        roleRu: 'Спорт, IT, горы Варзоба и дружеская беседа',
+        roleTj: 'Варзиш, IT, кӯҳҳои Варзоб ва суҳбати дӯстона',
+        greetRu: 'Привет! Я Сомон (ИИ-собеседник). Всегда рад поболтать про спорт, технологии или отдых в горах.',
+        greetTj: 'Салом! Ман Сомон (ҳамсуҳбати AI). Ҳамеша хурсандам дар бораи варзиш, технология ё сайругашт ба кӯҳ суҳбат кунам.'
+      },
+      {
+        id: 'ai_daler',
+        name: 'Далер',
+        age: 27,
+        city: 'Бохтар',
+        gradient: 'from-amber-500 via-orange-500 to-rose-500',
+        initials: 'ДА',
+        roleRu: 'Советы по анкете и легкое общение на двух языках',
+        roleTj: 'Маслиҳат барои анкета ва суҳбати озод бо ду забон',
+        greetRu: 'Привет! Я Далер (ИИ-собеседник). Напиши, о чем хочешь поговорить — отвечу на русском или таджикском.',
+        greetTj: 'Салом! Ман Далер (ҳамсуҳбати AI). Бинавис, дар бораи чӣ гап занем — бо русӣ ё тоҷикӣ ҷавоб медиҳам.'
+      }
+    ];
 
     let sb = null;
     try {
@@ -150,7 +205,21 @@
       return { id: Number(localId), username: 'browser_user', firstName: '' };
     }
 
+    function getReferrerId() {
+      try {
+        const startParam = tg && tg.initDataUnsafe ? tg.initDataUnsafe.start_param : '';
+        const urlRef = new URLSearchParams(window.location.search).get('ref') || '';
+        const raw = startParam || urlRef;
+        if (raw && raw.startsWith('ref_')) {
+          const parsed = Number(raw.replace('ref_', ''));
+          if (parsed && parsed !== tgUser.id) return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
     const tgUser = getTelegramUser();
+    const referrerId = getReferrerId();
 
     const i18n = {
       ru: {
@@ -189,38 +258,52 @@
         like: 'Нравится',
         skip: 'Пропустить',
         report: 'Жалоба',
-        noMoreTitle: 'Новых анкет пока нет',
-        noMoreDesc: 'Вы посмотрели всех пользователей по выбранным фильтрам.',
+        noMoreTitle: 'Новых живых анкет пока нет',
+        noMoreDesc: 'Вы посмотрели всех пользователей. Можете пообщаться с ИИ-собеседниками во вкладке «Чаты» или пригласить друзей!',
         resetFilters: 'Сбросить фильтры',
         matchTitle: 'Взаимная симпатия!',
         matchDesc: 'Вы понравились друг другу. Начните общение прямо сейчас.',
         openChat: 'Написать сообщение',
         keepBrowsing: 'Смотреть дальше',
         likesTabTitle: 'Кому вы понравились',
-        likesEmpty: 'Пока никто не поставил вам лайк. Загрузите хорошее фото и заполните анкету!',
+        likesEmpty: 'Пока никто не поставил вам лайк. Загрузите хорошее фото и пригласите друзей!',
         likesBlurTitle: 'Узнайте, кто вас лайкнул',
-        likesBlurDesc: 'С Премиум-доступом вы сразу видите всех, кому понравились, и можете ответить взаимностью.',
-        matchesEmpty: 'Пока нет взаимных пар. Ставьте лайки в разделе «Анкеты»!',
-        chatPlaceholder: 'Напишите сообщение...',
+        likesBlurDesc: 'С Премиум-доступом вы сразу видите всех, кому понравились.',
+        matchesEmpty: 'Пока нет взаимных пар среди реальных пользователей. Пообщайтесь с ИИ-собеседниками ниже:',
+        aiSectionTitle: 'ИИ-собеседники (RU / TJ)',
+        aiBadge: 'ИИ-собеседник',
+        aiNote: 'Виртуальные собеседники для практики общения на русском и таджикском языках.',
+        chatPlaceholder: 'Напишите сообщение на русском или таджикском...',
         profileTitle: 'Мой профиль',
         saveProfile: 'Сохранить изменения',
         profileSaved: 'Профиль обновлен',
-        premiumTitle: 'Шиносои! Премиум',
-        premiumDesc: 'Безлимитные лайки, просмотр всех входящих симпатий и приоритет в ленте.',
-        premiumPrice: '30 сомони / месяц',
-        premiumPayNote: 'Для активации переведите 30 сомони (Alif / Dushanbe City) и отправьте чек администратору. Админ включит Премиум за 1 минуту.',
+        refTitle: 'Пригласи 3 друзей — получи Премиум!',
+        refDesc: 'Отправь свою ссылку друзьям. Когда 3 человека создадут анкету по ней, твой Премиум включится автоматически.',
+        copyLink: 'Скопировать ссылку',
+        shareTg: 'Поделиться в Telegram',
+        linkCopied: 'Скопировано!',
+        premiumTitle: 'Шиносои! Премиум (30 дней)',
+        premiumDesc: 'Безлимитные лайки, просмотр входящих симпатий и приоритет в ленте.',
+        payStarsBtn: `Оплатить ${STARS_PRICE} ⭐ Telegram Stars`,
+        payCryptoBtn: `Оплатить ${CRYPTO_PRICE} (Крипта)`,
+        cryptoTitle: `Оплата ${CRYPTO_PRICE} (TON / USDT)`,
+        cryptoHint: 'Переведите точную сумму на один из кошельков ниже и нажмите «Отправить заявку»:',
+        txLabel: 'Хэш транзакции или ваш @username в Telegram',
+        submitPay: 'Я оплатил — отправить на проверку',
+        paySent: 'Заявка отправлена! Админ проверит и включит Премиум.',
+        starsNote: 'Оплата Telegram Stars работает через инвойс. Если авто-инвойс еще не подключен, переведите Stars через администратора или оплатите криптой.',
         limitTitle: 'Дневной лимит исчерпан',
-        limitDesc: 'Бесплатные 5 лайков на сегодня закончились. Подключите Премиум для безлимита.',
+        limitDesc: 'Бесплатные 5 лайков на сегодня закончились. Подключите Премиум или пригласите 3 друзей.',
         close: 'Закрыть',
-        girlsFreeNote: 'Для девушек все функции приложения (включая просмотр симпатий) бесплатны.',
+        girlsFreeNote: 'Для девушек все функции приложения бесплатны.',
         photoReady: 'Фото загружено!',
         reportSent: 'Жалоба отправлена администратору',
-        adminTitle: 'Панель владельца',
+        adminTitle: 'Кабинет администратора',
         adminPinTitle: 'Вход для владельца',
-        adminPinDesc: 'Введите ПИН-код администратора (по умолчанию 7777):',
+        adminPinDesc: 'Введите ПИН-код администратора:',
         adminPinWrong: 'Неверный ПИН-код',
         enter: 'Войти',
-        dbErrorBanner: 'База Supabase не настроена (таблицы не найдены). Сейчас работает локальный режим — запустите SQL-код в Supabase.'
+        dbErrorBanner: 'База Supabase не настроена. Сейчас работает локальный режим.'
       },
       tj: {
         subtitle: 'Шиносоии №1',
@@ -259,7 +342,7 @@
         skip: 'Гузаштан',
         report: 'Шикоят',
         noMoreTitle: 'Анкетаи нав нест',
-        noMoreDesc: 'Шумо ҳамаи анкетаҳоро бо ин филтр дидед.',
+        noMoreDesc: 'Шумо ҳамаи анкетаҳоро дидед. Метавонед дар бахши «Чатҳо» бо ҳамсуҳбатони AI гап занед!',
         resetFilters: 'Тоза кардани филтр',
         matchTitle: 'Мувофиқат!',
         matchDesc: 'Шумо ба ҳамдигар маъқул шудед. Ҳоло паём нависед.',
@@ -268,36 +351,44 @@
         likesTabTitle: 'Кӣ ба шумо лайк монд',
         likesEmpty: 'Ҳанӯз касе лайк намондааст. Акси хуб гузоред!',
         likesBlurTitle: 'Бинед, кӣ ба шумо лайк монд',
-        likesBlurDesc: 'Бо Премиум шумо ҳамаи лайкҳоро мебинед ва метавонед ҷавоб диҳед.',
-        matchesEmpty: 'Ҳанӯз ҷуфти мувофиқ нест. Дар «Анкетаҳо» лайк гузоред!',
-        chatPlaceholder: 'Паём нависед...',
+        likesBlurDesc: 'Бо Премиум шумо ҳамаи лайкҳоро мебинед.',
+        matchesEmpty: 'Ҳанӯз ҷуфти мувофиқ нест. Метавонед бо ҳамсуҳбатони AI дар поён гап занед:',
+        aiSectionTitle: 'Ҳамсуҳбатони AI (TJ / RU)',
+        aiBadge: 'Ҳамсуҳбати AI',
+        aiNote: 'Ҳамсуҳбатони виртуалӣ барои суҳбати озод бо забони тоҷикӣ ва русӣ.',
+        chatPlaceholder: 'Бо тоҷикӣ ё русӣ паём нависед...',
         profileTitle: 'Профили ман',
         saveProfile: 'Захира кардан',
         profileSaved: 'Профил нав шуд',
-        premiumTitle: 'Шиносои! Премиум',
-        premiumDesc: 'Лайкҳои бемаҳдуд, дидани ҳамаи лайкҳо ва афзалият дар намоиш.',
-        premiumPrice: '30 сомонӣ / моҳ',
-        premiumPayNote: 'Барои фаъолсозӣ 30 сомонӣ ба Alif / Dushanbe City гузаронида расидро ба маъмур фиристед.',
+        refTitle: '3 дӯстро даъват кун — Премиум гир!',
+        refDesc: 'Пайванди худро ба дӯстон фирист. Вақте 3 нафар анкета месозанд, Премиум худкор фаъол мешавад.',
+        copyLink: 'Нусхабардории пайванд',
+        shareTg: 'Фиристодан дар Telegram',
+        linkCopied: 'Нусхабардорӣ шуд!',
+        premiumTitle: 'Шиносои! Премиум (30 рӯз)',
+        premiumDesc: 'Лайкҳои бемаҳдуд ва дидани ҳамаи лайкҳо.',
+        payStarsBtn: `Пардохт ${STARS_PRICE} ⭐ Telegram Stars`,
+        payCryptoBtn: `Пардохт ${CRYPTO_PRICE} (Крипто)`,
+        cryptoTitle: `Пардохти ${CRYPTO_PRICE} (TON / USDT)`,
+        cryptoHint: 'Маблағро ба яке аз ҳамёнҳои поён фиристед ва тугмаро пахш кунед:',
+        txLabel: 'Рақами транзаксия ё @username-и шумо',
+        submitPay: 'Пардохт кардам — фиристодан',
+        paySent: 'Дархост фиристода шуд! Маъмур тасдиқ мекунад.',
+        starsNote: 'Пардохти Telegram Stars тавассути инвойс кор мекунад. Агар худкор набошад, тавассути маъмур ё крипто пардохт кунед.',
         limitTitle: 'Лимити рӯзона тамом шуд',
-        limitDesc: '5 лайки ройгони имрӯза тамом шуд. Барои белимит Премиум гиред.',
+        limitDesc: '5 лайки ройгон тамом шуд. Премиум гиред ё 3 дӯстро даъват кунед.',
         close: 'Пӯшидан',
         girlsFreeNote: 'Барои духтарон ҳамаи имкониятҳо ройгонанд.',
         photoReady: 'Акс бор шуд!',
-        reportSent: 'Шикоят ба маъмур фиристода шуд',
-        adminTitle: 'Панели молик',
+        reportSent: 'Шикоят фиристода шуд',
+        adminTitle: 'Кабинети маъмур',
         adminPinTitle: 'Воридшавӣ барои молик',
-        adminPinDesc: 'ПИН-коди маъмурро ворид кунед (7777):',
+        adminPinDesc: 'ПИН-коди маъмурро ворид кунед:',
         adminPinWrong: 'ПИН-код нодуруст',
         enter: 'Ворид шудан',
-        dbErrorBanner: 'Ҷадвалҳои Supabase ҳанӯз сохта нашудаанд. Ҳоло реҷаи маҳаллӣ фаъол аст.'
+        dbErrorBanner: 'Базаи Supabase танзим нашудааст. Реҷаи маҳаллӣ фаъол аст.'
       }
     };
-
-    const DEMO_FALLBACK_PROFILES = [
-      { tg_id: 101, name: 'Мадина', age: 23, gender: 'female', city: 'Душанбе', goal: 'serious', bio: 'Графический дизайнер. Ценю искренность и уютные прогулки.', interests: 'Кофе,Книги,Музыка', verified: true, is_premium: false, photo_url: '' },
-      { tg_id: 102, name: 'Нилуфар', age: 25, gender: 'female', city: 'Душанбе', goal: 'serious', bio: 'Преподаю английский язык. Ищу человека для создания семьи.', interests: 'Путешествия,Кулинария', verified: true, is_premium: false, photo_url: '' },
-      { tg_id: 103, name: 'Амир', age: 26, gender: 'male', city: 'Душанбе', goal: 'serious', bio: 'Разработчик, люблю горы Варзоба и спорт.', interests: 'IT,Спорт,Горы', verified: true, is_premium: true, photo_url: '' }
-    ];
 
     const state = {
       lang: 'ru',
@@ -309,12 +400,23 @@
       feed: [],
       incomingLikes: [],
       matches: [],
-      tab: 'discover', // 'discover' | 'likes' | 'matches' | 'profile' | 'admin'
-      adminSubTab: 'users', // 'users' | 'chats' | 'reports'
-      adminData: { profiles: [], messages: [], reports: [], likesCount: 0 },
+      tab: 'discover',
+      adminSubTab: 'users', // 'users' | 'chats' | 'payments' | 'reports' | 'settings'
+      adminSearch: '',
+      adminSelectedPair: null, // { idA, idB, nameA, nameB }
+      adminData: { profiles: [], messages: [], reports: [], payments: [], likesCount: 0 },
+      settings: {
+        adminPin: DEFAULT_PIN,
+        usdtWallet: 'Укажите USDT TRC-20 в Админке',
+        tonWallet: 'Укажите TON кошелек в Админке',
+        starsInvoiceUrl: '',
+        adminUsername: '@admin'
+      },
       cityFilter: 'all',
       goalFilter: 'all',
       activeChatId: null,
+      activeAiId: null,
+      aiChats: {},
       messages: [],
       pendingPhotoUrl: '',
       chatTimer: null
@@ -323,6 +425,10 @@
     try {
       const savedLang = localStorage.getItem('shinosoi_lang');
       if (savedLang === 'tj' || savedLang === 'ru') state.lang = savedLang;
+      const savedAi = localStorage.getItem('shinosoi_ai_chats');
+      if (savedAi) state.aiChats = JSON.parse(savedAi);
+      const savedPin = localStorage.getItem('shinosoi_admin_pin');
+      if (savedPin) state.settings.adminPin = savedPin;
     } catch (e) {}
 
     function t(key) {
@@ -334,7 +440,7 @@
       toast.textContent = msg;
       toast.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
     }
 
     function openModal(html) {
@@ -376,6 +482,60 @@
       } catch (e) {}
     }
 
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    }
+
+    function detectTajik(text) {
+      const lower = text.toLowerCase();
+      return /[ғӣқӯҳҷ]/.test(lower) || /(салом|чи хел|чӣ хел|нағз|хуб|раҳмат|душанбе|хуҷанд|бале|нест|ман|шумо|ту|номи)/.test(lower);
+    }
+
+    function generateAiReply(aiId, userText) {
+      const ai = AI_COMPANIONS.find(x => x.id === aiId) || AI_COMPANIONS[0];
+      const isTj = detectTajik(userText) || state.lang === 'tj';
+      const lower = userText.toLowerCase();
+
+      if (/(18\+|секс|интим|голая|раздень|porn|xxx)/.test(lower)) {
+        return isTj
+          ? 'Бубахшед, ман танҳо дар мавзӯъҳои дӯстона, шавқу завқ ва шиносоии муқаррарӣ суҳбат мекунам 😊'
+          : 'Извини, я общаюсь только на дружеские и обычные темы без контента 18+ 😊 Давай лучше поговорим про фильмы, кофе или твой город!';
+      }
+      if (/(салом|привет|здравствуй|хай|hello)/.test(lower)) {
+        return isTj
+          ? `Салом! Хуш омадед. Ман ${ai.name} (ҳамсуҳбати AI) аз ${ai.city}. Имрӯз рӯзатон чӣ хел гузашт?`
+          : `Привет! Рад(а) пообщаться. Я ${ai.name} (ИИ-собеседник) из города ${ai.city}. Как проходит твой день?`;
+      }
+      if (/(как дела|чӣ хел|чи хел|нагз|как ты)/.test(lower)) {
+        return isTj
+          ? 'Раҳмат, ҳамааш олӣ! Барои суҳбати хуб омодаам. Ту дар вақти холӣ чӣ кор карданро дӯст медорӣ?'
+          : 'Спасибо, всё отлично! Всегда приятно пообщаться. Чем любишь заниматься в свободное время?';
+      }
+      const poolRu = [
+        'Интересная мысль! А что тебя больше всего вдохновляет в последнее время?',
+        'Классно звучит. Кстати, ты чаще проводишь вечера дома или гуляешь по городу?',
+        'Понимаю тебя! Расскажи о своем любимом месте в Таджикистане.',
+        'Здорово! В разделе «Профиль» можно пригласить 3 друзей и получить Премиум бесплатно.'
+      ];
+      const poolTj = [
+        'Фикри ҷолиб! Вақтҳои охир туро чӣ бештар рӯҳбаланд мекунад?',
+        'Хеле хуб! Бештар сайругашт дар шаҳрро дӯст медорӣ ё истироҳати оромро дар хона?',
+        'Фаҳмо! Дар Тоҷикистон кадом ҷой ба ту аз ҳама бештар маъқул аст?',
+        'Олӣ! Дар бахши «Профил» метавонӣ 3 дӯстро даъват карда Премиуми ройгон гирӣ.'
+      ];
+      const arr = isTj ? poolTj : poolRu;
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
     async function uploadImageFile(file) {
       if (!file) return null;
       if (sb && state.dbConnected) {
@@ -389,13 +549,28 @@
           }
         } catch (e) {}
       }
-      // Fallback: resize and encode as Data URL for instant preview/local mode
       return await new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
         reader.onerror = () => resolve(null);
         reader.readAsDataURL(file);
       });
+    }
+
+    async function loadAppSettings() {
+      if (!sb) return;
+      try {
+        const { data, error } = await sb.from('app_settings').select('*');
+        if (!error && data) {
+          data.forEach(row => {
+            if (row.key === 'admin_pin' && row.value) state.settings.adminPin = row.value;
+            if (row.key === 'usdt_wallet' && row.value) state.settings.usdtWallet = row.value;
+            if (row.key === 'ton_wallet' && row.value) state.settings.tonWallet = row.value;
+            if (row.key === 'stars_invoice_url') state.settings.starsInvoiceUrl = row.value || '';
+            if (row.key === 'admin_username' && row.value) state.settings.adminUsername = row.value;
+          });
+        }
+      } catch (e) {}
     }
 
     async function loadInitialData() {
@@ -414,6 +589,7 @@
             state.dbConnected = true;
             state.dbErrorMsg = '';
             state.myProfile = profile || null;
+            await loadAppSettings();
             if (state.myProfile) {
               await Promise.all([loadFeed(), loadMatches(), loadIncomingLikes()]);
             }
@@ -430,7 +606,6 @@
         }
       }
 
-      // Local fallback mode if DB tables are not yet created
       const localDb = getLocalStore();
       if (localDb && localDb.myProfile) {
         state.myProfile = localDb.myProfile;
@@ -443,7 +618,6 @@
     async function loadFeed() {
       if (!state.myProfile) return;
       const targetGender = state.myProfile.gender === 'male' ? 'female' : 'male';
-
       if (sb && state.dbConnected) {
         const { data: myLikes } = await sb.from('likes').select('to_tg_id').eq('from_tg_id', tgUser.id);
         const seenSet = new Set((myLikes || []).map(l => l.to_tg_id));
@@ -456,53 +630,36 @@
         const { data: profiles } = await query;
         state.feed = (profiles || []).filter(p => !seenSet.has(p.tg_id));
       } else {
-        const localDb = getLocalStore() || { seenIds: [] };
-        const seen = new Set(localDb.seenIds || []);
-        state.feed = DEMO_FALLBACK_PROFILES.filter(p => {
-          if (p.gender !== targetGender || seen.has(p.tg_id)) return false;
-          if (state.cityFilter !== 'all' && p.city !== state.cityFilter) return false;
-          if (state.goalFilter !== 'all' && p.goal !== state.goalFilter) return false;
-          return true;
-        });
+        state.feed = [];
       }
     }
 
     async function loadIncomingLikes() {
-      if (!state.myProfile) return;
-      if (sb && state.dbConnected) {
-        const { data: likedMe } = await sb.from('likes').select('from_tg_id').eq('to_tg_id', tgUser.id).eq('is_like', true);
-        const { data: iActed } = await sb.from('likes').select('to_tg_id').eq('from_tg_id', tgUser.id);
-        const actedSet = new Set((iActed || []).map(x => x.to_tg_id));
-        const pendingIds = (likedMe || []).map(x => x.from_tg_id).filter(id => !actedSet.has(id));
-        if (pendingIds.length === 0) {
-          state.incomingLikes = [];
-          return;
-        }
-        const { data: profiles } = await sb.from('profiles').select('*').in('tg_id', pendingIds);
-        state.incomingLikes = profiles || [];
-      } else {
-        const targetGender = state.myProfile.gender === 'male' ? 'female' : 'male';
-        state.incomingLikes = DEMO_FALLBACK_PROFILES.filter(p => p.gender === targetGender).slice(0, 1);
+      if (!state.myProfile || !sb || !state.dbConnected) return;
+      const { data: likedMe } = await sb.from('likes').select('from_tg_id').eq('to_tg_id', tgUser.id).eq('is_like', true);
+      const { data: iActed } = await sb.from('likes').select('to_tg_id').eq('from_tg_id', tgUser.id);
+      const actedSet = new Set((iActed || []).map(x => x.to_tg_id));
+      const pendingIds = (likedMe || []).map(x => x.from_tg_id).filter(id => !actedSet.has(id));
+      if (pendingIds.length === 0) {
+        state.incomingLikes = [];
+        return;
       }
+      const { data: profiles } = await sb.from('profiles').select('*').in('tg_id', pendingIds);
+      state.incomingLikes = profiles || [];
     }
 
     async function loadMatches() {
-      if (!state.myProfile) return;
-      if (sb && state.dbConnected) {
-        const { data: likedByMe } = await sb.from('likes').select('to_tg_id').eq('from_tg_id', tgUser.id).eq('is_like', true);
-        const { data: likedMe } = await sb.from('likes').select('from_tg_id').eq('to_tg_id', tgUser.id).eq('is_like', true);
-        const setA = new Set((likedByMe || []).map(x => x.to_tg_id));
-        const mutualIds = (likedMe || []).map(x => x.from_tg_id).filter(id => setA.has(id));
-        if (mutualIds.length === 0) {
-          state.matches = [];
-          return;
-        }
-        const { data: profiles } = await sb.from('profiles').select('*').in('tg_id', mutualIds);
-        state.matches = profiles || [];
-      } else {
-        const localDb = getLocalStore() || { matches: [] };
-        state.matches = localDb.matches || [];
+      if (!state.myProfile || !sb || !state.dbConnected) return;
+      const { data: likedByMe } = await sb.from('likes').select('to_tg_id').eq('from_tg_id', tgUser.id).eq('is_like', true);
+      const { data: likedMe } = await sb.from('likes').select('from_tg_id').eq('to_tg_id', tgUser.id).eq('is_like', true);
+      const setA = new Set((likedByMe || []).map(x => x.to_tg_id));
+      const mutualIds = (likedMe || []).map(x => x.from_tg_id).filter(id => setA.has(id));
+      if (mutualIds.length === 0) {
+        state.matches = [];
+        return;
       }
+      const { data: profiles } = await sb.from('profiles').select('*').in('tg_id', mutualIds);
+      state.matches = profiles || [];
     }
 
     async function loadChatMessages(partnerId) {
@@ -513,9 +670,6 @@
           .or(`and(sender_tg_id.eq.${tgUser.id},receiver_tg_id.eq.${partnerId}),and(sender_tg_id.eq.${partnerId},receiver_tg_id.eq.${tgUser.id})`)
           .order('created_at', { ascending: true });
         state.messages = data || [];
-      } else {
-        const localDb = getLocalStore() || { chats: {} };
-        state.messages = (localDb.chats && localDb.chats[partnerId]) || [];
       }
       renderMatches(true);
     }
@@ -528,20 +682,130 @@
           </div>
           <h3 class="text-lg font-bold text-white">${limitReached ? t('limitTitle') : t('premiumTitle')}</h3>
           <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">${limitReached ? t('limitDesc') : t('premiumDesc')}</p>
-          <div class="mt-4 p-3.5 rounded-xl bg-slate-800/80 border border-amber-500/30">
-            <div class="text-base font-extrabold text-amber-300">${t('premiumPrice')}</div>
-            <p class="text-[11px] text-slate-300 mt-1.5 leading-relaxed">${t('premiumPayNote')}</p>
+
+          <div class="mt-4 space-y-2.5">
+            <button id="pay-stars-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-xs font-bold text-slate-950 flex items-center justify-center gap-2 shadow-lg">
+              ${t('payStarsBtn')}
+            </button>
+            <button id="pay-crypto-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-xs font-bold text-white flex items-center justify-center gap-2 shadow-lg">
+              ${t('payCryptoBtn')}
+            </button>
           </div>
-          <button id="modal-close-btn" class="mt-4 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">
+
+          <button id="modal-close-btn" class="mt-4 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
             ${t('close')}
           </button>
         </div>
       `);
+
       document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+
+      document.getElementById('pay-stars-btn').addEventListener('click', () => {
+        if (tg && state.settings.starsInvoiceUrl) {
+          try {
+            tg.openInvoice(state.settings.starsInvoiceUrl, async (status) => {
+              if (status === 'paid') {
+                if (sb && state.dbConnected) {
+                  await sb.from('profiles').update({ is_premium: true }).eq('tg_id', tgUser.id);
+                }
+                state.myProfile.is_premium = true;
+                closeModal();
+                render();
+                showToast(t('premiumActive'));
+              }
+            });
+            return;
+          } catch (e) {}
+        }
+        openModal(`
+          <div class="text-center space-y-3">
+            <h3 class="text-base font-bold text-amber-300">${t('payStarsBtn')}</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">${t('starsNote')}</p>
+            <div class="p-3 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-200">
+              Администратор: <strong>${state.settings.adminUsername}</strong>
+            </div>
+            <input id="stars-tx-input" type="text" placeholder="${t('txLabel')}" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            <button id="submit-stars-pay" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">${t('submitPay')}</button>
+            <button id="back-pay-btn" class="w-full py-2 rounded-xl bg-slate-800 text-xs text-slate-300">${t('close')}</button>
+          </div>
+        `);
+        document.getElementById('back-pay-btn').addEventListener('click', closeModal);
+        document.getElementById('submit-stars-pay').addEventListener('click', async () => {
+          const tx = document.getElementById('stars-tx-input').value.trim() || tgUser.username || String(tgUser.id);
+          if (sb && state.dbConnected) {
+            await sb.from('payments').insert({
+              tg_id: tgUser.id,
+              method: 'Telegram Stars',
+              amount: `${STARS_PRICE} Stars`,
+              tx_ref: tx,
+              status: 'pending'
+            });
+          }
+          closeModal();
+          showToast(t('paySent'));
+        });
+      });
+
+      document.getElementById('pay-crypto-btn').addEventListener('click', () => {
+        openModal(`
+          <div class="space-y-3">
+            <h3 class="text-base font-bold text-emerald-300 text-center">${t('cryptoTitle')}</h3>
+            <p class="text-[11px] text-slate-300 leading-relaxed text-center">${t('cryptoHint')}</p>
+
+            <div class="p-3 rounded-xl bg-slate-800 border border-slate-700 space-y-2 text-xs">
+              <div>
+                <div class="text-[10px] text-slate-400">USDT (TRC-20):</div>
+                <div class="flex items-center justify-between gap-2 mt-0.5">
+                  <code class="text-[11px] text-emerald-300 break-all">${state.settings.usdtWallet}</code>
+                  <button id="copy-usdt" class="px-2 py-1 rounded bg-slate-700 text-[10px] text-white shrink-0">Copy</button>
+                </div>
+              </div>
+              <div class="border-t border-slate-700 pt-2">
+                <div class="text-[10px] text-slate-400">TON / USDT (TON):</div>
+                <div class="flex items-center justify-between gap-2 mt-0.5">
+                  <code class="text-[11px] text-sky-300 break-all">${state.settings.tonWallet}</code>
+                  <button id="copy-ton" class="px-2 py-1 rounded bg-slate-700 text-[10px] text-white shrink-0">Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <input id="crypto-tx-input" type="text" placeholder="${t('txLabel')}" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white" />
+            <button id="submit-crypto-pay" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs">${t('submitPay')}</button>
+            <button id="close-crypto-btn" class="w-full py-2 rounded-xl bg-slate-800 text-xs text-slate-300">${t('close')}</button>
+          </div>
+        `);
+        document.getElementById('copy-usdt').addEventListener('click', () => {
+          copyTextSafe(state.settings.usdtWallet);
+          showToast(t('linkCopied'));
+        });
+        document.getElementById('copy-ton').addEventListener('click', () => {
+          copyTextSafe(state.settings.tonWallet);
+          showToast(t('linkCopied'));
+        });
+        document.getElementById('close-crypto-btn').addEventListener('click', closeModal);
+        document.getElementById('submit-crypto-pay').addEventListener('click', async () => {
+          const tx = document.getElementById('crypto-tx-input').value.trim();
+          if (!tx) {
+            showToast(t('txLabel'));
+            return;
+          }
+          if (sb && state.dbConnected) {
+            await sb.from('payments').insert({
+              tg_id: tgUser.id,
+              method: 'Crypto (USDT/TON)',
+              amount: CRYPTO_PRICE,
+              tx_ref: tx,
+              status: 'pending'
+            });
+          }
+          closeModal();
+          showToast(t('paySent'));
+        });
+      });
     }
 
     async function handleSwipe(targetProfile, isLike) {
-      if (!state.myProfile) return;
+      if (!state.myProfile || !sb || !state.dbConnected) return;
 
       if (isLike && state.myProfile.gender === 'male' && !state.myProfile.is_premium) {
         const left = getLikesLeft();
@@ -553,83 +817,60 @@
         const newUsed = (state.myProfile.last_like_date === today ? state.myProfile.likes_today : 0) + 1;
         state.myProfile.likes_today = newUsed;
         state.myProfile.last_like_date = today;
-        if (sb && state.dbConnected) {
-          await sb.from('profiles').update({ likes_today: newUsed, last_like_date: today }).eq('tg_id', tgUser.id);
-        }
+        await sb.from('profiles').update({ likes_today: newUsed, last_like_date: today }).eq('tg_id', tgUser.id);
       }
 
       state.feed = state.feed.filter(p => p.tg_id !== targetProfile.tg_id);
       state.incomingLikes = state.incomingLikes.filter(p => p.tg_id !== targetProfile.tg_id);
 
-      if (sb && state.dbConnected) {
-        await sb.from('likes').upsert({
-          from_tg_id: tgUser.id,
-          to_tg_id: targetProfile.tg_id,
-          is_like: isLike
-        }, { onConflict: 'from_tg_id,to_tg_id' });
+      await sb.from('likes').upsert({
+        from_tg_id: tgUser.id,
+        to_tg_id: targetProfile.tg_id,
+        is_like: isLike
+      }, { onConflict: 'from_tg_id,to_tg_id' });
 
-        if (isLike) {
-          const { data: mutual } = await sb
-            .from('likes')
-            .select('id')
-            .eq('from_tg_id', targetProfile.tg_id)
-            .eq('to_tg_id', tgUser.id)
-            .eq('is_like', true)
-            .maybeSingle();
+      if (isLike) {
+        const { data: mutual } = await sb
+          .from('likes')
+          .select('id')
+          .eq('from_tg_id', targetProfile.tg_id)
+          .eq('to_tg_id', tgUser.id)
+          .eq('is_like', true)
+          .maybeSingle();
 
-          if (mutual) {
-            await loadMatches();
-            showMatchPopup(targetProfile);
-            return;
-          }
-        }
-      } else {
-        const localDb = getLocalStore() || { myProfile: state.myProfile, seenIds: [], matches: [], chats: {} };
-        localDb.seenIds = [...(localDb.seenIds || []), targetProfile.tg_id];
-        localDb.myProfile = state.myProfile;
-        if (isLike) {
-          if (!localDb.matches.some(m => m.tg_id === targetProfile.tg_id)) {
-            localDb.matches.push(targetProfile);
-          }
-          saveLocalStore(localDb);
-          state.matches = localDb.matches;
-          showMatchPopup(targetProfile);
+        if (mutual) {
+          await loadMatches();
+          render();
+          openModal(`
+            <div class="text-center">
+              <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-rose-500 to-amber-500 overflow-hidden flex items-center justify-center text-lg font-extrabold text-white shadow-xl mb-3">
+                ${targetProfile.photo_url ? `<img src="${targetProfile.photo_url}" class="w-full h-full object-cover" />` : targetProfile.name.slice(0, 2).toUpperCase()}
+              </div>
+              <h3 class="text-xl font-extrabold text-white">${t('matchTitle')}</h3>
+              <p class="text-xs text-slate-300 mt-1.5">${targetProfile.name}, ${targetProfile.age} • ${targetProfile.city}</p>
+              <p class="text-xs text-slate-400 mt-2">${t('matchDesc')}</p>
+              <div class="mt-5 flex flex-col gap-2">
+                <button id="match-chat-btn" class="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 font-semibold text-sm text-white">
+                  ${t('openChat')}
+                </button>
+                <button id="match-continue-btn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">
+                  ${t('keepBrowsing')}
+                </button>
+              </div>
+            </div>
+          `);
+          document.getElementById('match-chat-btn').addEventListener('click', () => {
+            closeModal();
+            state.tab = 'matches';
+            state.activeChatId = targetProfile.tg_id;
+            loadChatMessages(targetProfile.tg_id);
+            render();
+          });
+          document.getElementById('match-continue-btn').addEventListener('click', closeModal);
           return;
         }
-        saveLocalStore(localDb);
       }
-
       render();
-    }
-
-    function showMatchPopup(targetProfile) {
-      render();
-      openModal(`
-        <div class="text-center">
-          <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-rose-500 to-amber-500 overflow-hidden flex items-center justify-center text-lg font-extrabold text-white shadow-xl mb-3">
-            ${targetProfile.photo_url ? `<img src="${targetProfile.photo_url}" class="w-full h-full object-cover" />` : targetProfile.name.slice(0, 2).toUpperCase()}
-          </div>
-          <h3 class="text-xl font-extrabold text-white">${t('matchTitle')}</h3>
-          <p class="text-xs text-slate-300 mt-1.5">${targetProfile.name}, ${targetProfile.age} • ${targetProfile.city}</p>
-          <p class="text-xs text-slate-400 mt-2">${t('matchDesc')}</p>
-          <div class="mt-5 flex flex-col gap-2">
-            <button id="match-chat-btn" class="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 font-semibold text-sm text-white">
-              ${t('openChat')}
-            </button>
-            <button id="match-continue-btn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">
-              ${t('keepBrowsing')}
-            </button>
-          </div>
-        </div>
-      `);
-      document.getElementById('match-chat-btn').addEventListener('click', () => {
-        closeModal();
-        state.tab = 'matches';
-        state.activeChatId = targetProfile.tg_id;
-        loadChatMessages(targetProfile.tg_id);
-        render();
-      });
-      document.getElementById('match-continue-btn').addEventListener('click', closeModal);
     }
 
     async function handleReport(targetProfile) {
@@ -843,6 +1084,7 @@
           bio: document.getElementById('reg-bio').value.trim(),
           photo_url: state.pendingPhotoUrl || ''
         };
+        if (referrerId) payload.referred_by = referrerId;
 
         if (sb && state.dbConnected) {
           const { data, error } = await sb.from('profiles').upsert(payload).select().single();
@@ -851,8 +1093,19 @@
             return;
           }
           state.myProfile = data;
+
+          if (referrerId) {
+            try {
+              const { data: inviter } = await sb.from('profiles').select('ref_count,is_premium').eq('tg_id', referrerId).maybeSingle();
+              if (inviter) {
+                const newCount = (inviter.ref_count || 0) + 1;
+                const unlock = newCount >= 3 ? true : inviter.is_premium;
+                await sb.from('profiles').update({ ref_count: newCount, is_premium: unlock }).eq('tg_id', referrerId);
+              }
+            } catch (err) {}
+          }
         } else {
-          state.myProfile = { ...payload, verified: false, is_premium: false, likes_today: 0, last_like_date: todayStr() };
+          state.myProfile = { ...payload, verified: false, is_premium: false, ref_count: 0, likes_today: 0, last_like_date: todayStr() };
           saveLocalStore({ myProfile: state.myProfile, seenIds: [], matches: [], chats: {} });
         }
 
@@ -885,17 +1138,26 @@
       if (!card) {
         main.innerHTML = `
           ${filtersHtml}
-          <div class="mt-8 p-6 rounded-3xl bg-slate-800/50 border border-slate-800 text-center animate-pop">
+          <div class="mt-4 p-6 rounded-3xl bg-slate-800/50 border border-slate-800 text-center animate-pop">
             <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-800 flex items-center justify-center mb-3 text-slate-400">
               <i data-lucide="users" class="w-6 h-6"></i>
             </div>
             <h2 class="text-base font-bold text-white">${t('noMoreTitle')}</h2>
             <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">${t('noMoreDesc')}</p>
-            <button id="reset-feed-btn" class="mt-4 px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-xs font-semibold text-white transition">
-              ${t('resetFilters')}
-            </button>
+            <div class="mt-4 flex flex-col gap-2">
+              <button id="goto-ai-chats" class="px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-xs font-semibold text-white transition">
+                🤖 ${t('aiSectionTitle')}
+              </button>
+              <button id="reset-feed-btn" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+                ${t('resetFilters')}
+              </button>
+            </div>
           </div>
         `;
+        document.getElementById('goto-ai-chats').addEventListener('click', () => {
+          state.tab = 'matches';
+          render();
+        });
         document.getElementById('reset-feed-btn').addEventListener('click', async () => {
           state.cityFilter = 'all';
           state.goalFilter = 'all';
@@ -1001,7 +1263,7 @@
             <h3 class="text-sm font-bold text-amber-300">${t('likesBlurTitle')}</h3>
             <p class="text-xs text-slate-300 mt-1">${t('likesBlurDesc')}</p>
             <button id="likes-unlock-btn" class="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 text-xs font-bold text-white">
-              ${t('upgradeBtn')} — ${t('premiumPrice')}
+              ${t('upgradeBtn')} — ${STARS_PRICE} ⭐ / ${CRYPTO_PRICE}
             </button>
           </div>
         `;
@@ -1049,6 +1311,72 @@
       if (!skipTimer && state.chatTimer) {
         clearInterval(state.chatTimer);
         state.chatTimer = null;
+      }
+
+      if (state.activeAiId) {
+        const ai = AI_COMPANIONS.find(x => x.id === state.activeAiId);
+        if (!state.aiChats[state.activeAiId]) {
+          state.aiChats[state.activeAiId] = [
+            { sender: 'ai', text: state.lang === 'tj' ? ai.greetTj : ai.greetRu }
+          ];
+        }
+        const msgs = state.aiChats[state.activeAiId];
+        main.innerHTML = `
+          <div class="flex flex-col h-[calc(100vh-12rem)] animate-pop">
+            <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
+              <button id="ai-back-btn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              </button>
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br ${ai.gradient} flex items-center justify-center text-xs font-bold text-white">
+                ${ai.initials}
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm font-bold text-white">${ai.name}, ${ai.age}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 border border-indigo-500/40 text-[9px] font-bold text-indigo-300">🤖 ${t('aiBadge')}</span>
+                </div>
+                <div class="text-[11px] text-slate-400">${ai.city}</div>
+              </div>
+            </div>
+
+            <div id="ai-chat-messages" class="flex-1 overflow-y-auto py-4 space-y-2.5">
+              ${msgs.map(m => `
+                <div class="flex ${m.sender === 'me' ? 'justify-end' : 'justify-start'}">
+                  <div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-sm ${
+                    m.sender === 'me' ? 'bg-rose-500 text-white rounded-br-sm' : 'bg-slate-800 text-slate-200 rounded-bl-sm'
+                  }">${m.text}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <form id="ai-chat-form" class="flex gap-2 pt-2 border-t border-slate-800">
+              <input id="ai-chat-input" type="text" placeholder="${t('chatPlaceholder')}" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-semibold text-sm">
+                <i data-lucide="send" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
+        `;
+        const box = document.getElementById('ai-chat-messages');
+        if (box) box.scrollTop = box.scrollHeight;
+
+        document.getElementById('ai-back-btn').addEventListener('click', () => {
+          state.activeAiId = null;
+          render();
+        });
+        document.getElementById('ai-chat-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('ai-chat-input');
+          const txt = input.value.trim();
+          if (!txt) return;
+          state.aiChats[state.activeAiId].push({ sender: 'me', text: txt });
+          const reply = generateAiReply(state.activeAiId, txt);
+          state.aiChats[state.activeAiId].push({ sender: 'ai', text: reply });
+          try { localStorage.setItem('shinosoi_ai_chats', JSON.stringify(state.aiChats)); } catch (err) {}
+          renderMatches(true);
+        });
+        if (window.lucide) lucide.createIcons();
+        return;
       }
 
       if (state.activeChatId) {
@@ -1107,62 +1435,79 @@
           e.preventDefault();
           const input = document.getElementById('chat-input');
           const txt = input.value.trim();
-          if (!txt) return;
+          if (!txt || !sb || !state.dbConnected) return;
           input.value = '';
-          if (sb && state.dbConnected) {
-            await sb.from('messages').insert({
-              sender_tg_id: tgUser.id,
-              receiver_tg_id: state.activeChatId,
-              text: txt
-            });
-            await loadChatMessages(state.activeChatId);
-          } else {
-            const localDb = getLocalStore() || { chats: {} };
-            if (!localDb.chats) localDb.chats = {};
-            if (!localDb.chats[state.activeChatId]) localDb.chats[state.activeChatId] = [];
-            localDb.chats[state.activeChatId].push({ sender_tg_id: tgUser.id, text: txt });
-            saveLocalStore(localDb);
-            state.messages = localDb.chats[state.activeChatId];
-            renderMatches(true);
-          }
+          await sb.from('messages').insert({
+            sender_tg_id: tgUser.id,
+            receiver_tg_id: state.activeChatId,
+            text: txt
+          });
+          await loadChatMessages(state.activeChatId);
         });
         if (window.lucide) lucide.createIcons();
         return;
       }
 
-      if (state.matches.length === 0) {
-        main.innerHTML = `
-          <div class="mt-8 p-6 rounded-3xl bg-slate-800/50 border border-slate-800 text-center animate-pop">
-            <i data-lucide="message-circle-heart" class="w-10 h-10 mx-auto text-slate-500 mb-3"></i>
-            <p class="text-sm text-slate-300 leading-relaxed">${t('matchesEmpty')}</p>
-          </div>
-        `;
-        return;
-      }
-
       main.innerHTML = `
-        <div class="space-y-2.5 animate-pop">
-          ${state.matches.map(p => `
-            <button data-chat-id="${p.tg_id}" class="open-chat-item w-full p-3.5 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 flex items-center gap-3 text-left transition">
-              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 overflow-hidden flex items-center justify-center font-bold text-white shrink-0">
-                ${p.photo_url ? `<img src="${p.photo_url}" class="w-full h-full object-cover" />` : p.name.slice(0, 2).toUpperCase()}
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-sm text-white">${p.name}, ${p.age}</span>
-                  <span class="text-[11px] text-slate-400">${p.city}</span>
-                </div>
-                <p class="text-xs text-slate-400 truncate mt-0.5">${p.bio || ''}</p>
-              </div>
-              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
-            </button>
-          `).join('')}
+        <div class="space-y-4 animate-pop">
+          ${state.matches.length > 0 ? `
+            <div class="space-y-2.5">
+              ${state.matches.map(p => `
+                <button data-chat-id="${p.tg_id}" class="open-chat-item w-full p-3.5 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 flex items-center gap-3 text-left transition">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 overflow-hidden flex items-center justify-center font-bold text-white shrink-0">
+                    ${p.photo_url ? `<img src="${p.photo_url}" class="w-full h-full object-cover" />` : p.name.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between">
+                      <span class="font-bold text-sm text-white">${p.name}, ${p.age}</span>
+                      <span class="text-[11px] text-slate-400">${p.city}</span>
+                    </div>
+                    <p class="text-xs text-slate-400 truncate mt-0.5">${p.bio || ''}</p>
+                  </div>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+                </button>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="p-4 rounded-2xl bg-slate-800/50 border border-slate-800 text-center">
+              <p class="text-xs text-slate-300 leading-relaxed">${t('matchesEmpty')}</p>
+            </div>
+          `}
+
+          <div class="pt-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-1.5">🤖 ${t('aiSectionTitle')}</h3>
+            <p class="text-[11px] text-slate-400 mb-2.5">${t('aiNote')}</p>
+            <div class="space-y-2">
+              ${AI_COMPANIONS.map(ai => `
+                <button data-ai-id="${ai.id}" class="open-ai-item w-full p-3 rounded-2xl bg-slate-800/60 hover:bg-slate-800 border border-indigo-500/25 flex items-center gap-3 text-left transition">
+                  <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${ai.gradient} flex items-center justify-center font-bold text-white text-sm shrink-0">
+                    ${ai.initials}
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-bold text-sm text-white">${ai.name}, ${ai.age}</span>
+                      <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 border border-indigo-500/40 text-[9px] font-bold text-indigo-300">${t('aiBadge')}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 truncate mt-0.5">${state.lang === 'tj' ? ai.roleTj : ai.roleRu}</p>
+                  </div>
+                  <i data-lucide="message-square" class="w-4 h-4 text-indigo-400"></i>
+                </button>
+              `).join('')}
+            </div>
+          </div>
         </div>
       `;
+
       document.querySelectorAll('.open-chat-item').forEach(btn => {
         btn.addEventListener('click', () => {
           state.activeChatId = Number(btn.dataset.chatId);
           loadChatMessages(state.activeChatId);
+        });
+      });
+      document.querySelectorAll('.open-ai-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeAiId = btn.dataset.aiId;
+          render();
         });
       });
     }
@@ -1170,8 +1515,32 @@
     function renderProfile() {
       const main = document.getElementById('main-content');
       const p = state.myProfile;
+      const refCount = Math.min(3, p.ref_count || 0);
+      const refLink = `https://t.me/${BOT_USERNAME}?startapp=ref_${tgUser.id}`;
+
       main.innerHTML = `
         <div class="space-y-4 animate-pop">
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-indigo-900/50 via-slate-800 to-rose-900/30 border border-indigo-500/40 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="gift" class="w-4 h-4 text-amber-400"></i> ${t('refTitle')}
+              </h3>
+              <span class="text-xs font-extrabold text-indigo-300">${refCount} / 3</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">${t('refDesc')}</p>
+            <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-indigo-500 to-rose-500 transition-all" style="width: ${(refCount / 3) * 100}%"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="copy-ref-btn" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-semibold text-white">
+                ${t('copyLink')}
+              </button>
+              <a href="https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent('Присоединяйся к Шиносои! Проверенные знакомства в Таджикистане')}" target="_blank" class="py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-center text-[11px] font-semibold text-white">
+                ${t('shareTg')}
+              </a>
+            </div>
+          </div>
+
           <div class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700/80">
             <h2 class="text-base font-bold text-white mb-3">${t('profileTitle')}</h2>
             <form id="profile-form" class="space-y-3">
@@ -1233,12 +1602,17 @@
             <p class="text-xs text-slate-300 mt-1">${p.gender === 'female' ? t('girlsFreeNote') : t('premiumDesc')}</p>
             ${p.gender === 'male' && !p.is_premium ? `
               <button id="profile-premium-btn" class="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 text-xs font-bold text-white">
-                ${t('upgradeBtn')} — ${t('premiumPrice')}
+                ${t('upgradeBtn')} — ${STARS_PRICE} ⭐ / ${CRYPTO_PRICE}
               </button>
             ` : ''}
           </div>
         </div>
       `;
+
+      document.getElementById('copy-ref-btn').addEventListener('click', () => {
+        copyTextSafe(refLink);
+        showToast(t('linkCopied'));
+      });
 
       document.getElementById('pf-photo-input').addEventListener('change', async (e) => {
         const file = e.target.files[0];
@@ -1290,24 +1664,21 @@
 
     async function loadAdminData() {
       if (!sb || !state.dbConnected) {
-        state.adminData = {
-          profiles: [...(state.myProfile ? [state.myProfile] : []), ...DEMO_FALLBACK_PROFILES],
-          messages: [],
-          reports: [],
-          likesCount: 0
-        };
+        state.adminData = { profiles: state.myProfile ? [state.myProfile] : [], messages: [], reports: [], payments: [], likesCount: 0 };
         return;
       }
-      const [pRes, mRes, rRes, lRes] = await Promise.all([
-        sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(100),
-        sb.from('messages').select('*').order('created_at', { ascending: false }).limit(50),
-        sb.from('reports').select('*').order('created_at', { ascending: false }).limit(30),
+      const [pRes, mRes, rRes, payRes, lRes] = await Promise.all([
+        sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(200),
+        sb.from('messages').select('*').order('created_at', { ascending: false }).limit(300),
+        sb.from('reports').select('*').order('created_at', { ascending: false }).limit(50),
+        sb.from('payments').select('*').order('created_at', { ascending: false }).limit(50),
         sb.from('likes').select('*', { count: 'exact', head: true })
       ]);
       state.adminData = {
         profiles: pRes.data || [],
         messages: mRes.data || [],
         reports: rRes.data || [],
+        payments: payRes.data || [],
         likesCount: lRes.count || 0
       };
     }
@@ -1330,63 +1701,68 @@
       document.getElementById('admin-cancel-btn').addEventListener('click', closeModal);
       document.getElementById('admin-enter-btn').addEventListener('click', async () => {
         const pin = document.getElementById('admin-pin-input').value.trim();
-        if (pin !== ADMIN_PIN) {
+        if (pin !== state.settings.adminPin) {
           showToast(t('adminPinWrong'));
           return;
         }
         closeModal();
         state.tab = 'admin';
+        state.adminSelectedPair = null;
         await loadAdminData();
         render();
       });
     }
 
+    function getUserLabel(tgId) {
+      const p = state.adminData.profiles.find(x => x.tg_id === tgId);
+      return p ? `${p.name} (${p.age}, ${p.gender === 'male' ? 'М' : 'Ж'})` : `ID ${tgId}`;
+    }
+
+    function buildAdminConversations() {
+      const map = new Map();
+      state.adminData.messages.forEach(m => {
+        const a = Math.min(m.sender_tg_id, m.receiver_tg_id);
+        const b = Math.max(m.sender_tg_id, m.receiver_tg_id);
+        const key = `${a}_${b}`;
+        if (!map.has(key)) {
+          map.set(key, { key, idA: a, idB: b, msgs: [] });
+        }
+        map.get(key).msgs.push(m);
+      });
+      return Array.from(map.values()).map(conv => {
+        conv.msgs.sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
+        return conv;
+      });
+    }
+
     function renderAdminPanel() {
       const main = document.getElementById('main-content');
-      const { profiles, messages, reports, likesCount } = state.adminData;
+      const { profiles, messages, reports, payments, likesCount } = state.adminData;
       const males = profiles.filter(p => p.gender === 'male').length;
       const females = profiles.filter(p => p.gender === 'female').length;
       const premiums = profiles.filter(p => p.is_premium).length;
+      const pendingPays = payments.filter(p => p.status === 'pending').length;
 
-      main.innerHTML = `
-        <div class="space-y-4 animate-pop">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-extrabold text-white flex items-center gap-2">
-              <i data-lucide="shield" class="w-4 h-4 text-rose-400"></i> ${t('adminTitle')}
-            </h2>
-            <button id="admin-exit-btn" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Выйти</button>
-          </div>
+      const filteredUsers = profiles.filter(u => {
+        if (!state.adminSearch) return true;
+        const q = state.adminSearch.toLowerCase();
+        return u.name.toLowerCase().includes(q) || u.city.toLowerCase().includes(q) || String(u.tg_id).includes(q);
+      });
 
-          <!-- Stats -->
-          <div class="grid grid-cols-3 gap-2">
-            <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 text-center">
-              <div class="text-lg font-extrabold text-white">${profiles.length}</div>
-              <div class="text-[10px] text-slate-400">Анкет (${males}М / ${females}Ж)</div>
-            </div>
-            <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 text-center">
-              <div class="text-lg font-extrabold text-amber-400">${premiums}</div>
-              <div class="text-[10px] text-slate-400">Премиум</div>
-            </div>
-            <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 text-center">
-              <div class="text-lg font-extrabold text-rose-400">${likesCount}</div>
-              <div class="text-[10px] text-slate-400">Лайков</div>
-            </div>
-          </div>
+      const conversations = buildAdminConversations();
 
-          <!-- Subtabs -->
-          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-800">
-            <button data-asub="users" class="asub-btn py-1.5 rounded-lg text-xs font-semibold ${state.adminSubTab === 'users' ? 'bg-slate-700 text-white' : 'text-slate-400'}">Анкеты (${profiles.length})</button>
-            <button data-asub="chats" class="asub-btn py-1.5 rounded-lg text-xs font-semibold ${state.adminSubTab === 'chats' ? 'bg-slate-700 text-white' : 'text-slate-400'}">Чаты (${messages.length})</button>
-            <button data-asub="reports" class="asub-btn py-1.5 rounded-lg text-xs font-semibold ${state.adminSubTab === 'reports' ? 'bg-slate-700 text-white' : 'text-slate-400'}">Жалобы (${reports.length})</button>
-          </div>
+      let contentHtml = '';
 
-          <div id="admin-list" class="space-y-2.5">
-            ${state.adminSubTab === 'users' ? profiles.map(u => `
+      if (state.adminSubTab === 'users') {
+        contentHtml = `
+          <input id="admin-search-input" type="text" value="${state.adminSearch}" placeholder="Поиск по имени, городу или ID..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mb-2.5" />
+          <div class="space-y-2.5">
+            ${filteredUsers.map(u => `
               <div class="p-3 rounded-2xl bg-slate-800/70 border border-slate-700 space-y-2">
                 <div class="flex items-center justify-between">
                   <div>
                     <div class="text-sm font-bold text-white">${u.name}, ${u.age} (${u.gender === 'male' ? 'М' : 'Ж'})</div>
-                    <div class="text-[11px] text-slate-400">${u.city} • ID: ${u.tg_id}</div>
+                    <div class="text-[11px] text-slate-400">${u.city} • ID: ${u.tg_id} • Реф: ${u.ref_count || 0}</div>
                   </div>
                   <div class="flex gap-1">
                     ${u.verified ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">✓ Вериф</span>' : ''}
@@ -1405,35 +1781,169 @@
                   </button>
                 </div>
               </div>
-            `).join('') : ''}
-
-            ${state.adminSubTab === 'chats' ? (messages.length ? messages.map(m => `
-              <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700 text-xs">
-                <div class="text-[10px] text-slate-400 mb-1">От ${m.sender_tg_id} → Кому ${m.receiver_tg_id}</div>
-                <div class="text-slate-200">${m.text}</div>
-              </div>
-            `).join('') : '<div class="text-center text-xs text-slate-500 py-6">Сообщений пока нет</div>') : ''}
-
-            ${state.adminSubTab === 'reports' ? (reports.length ? reports.map(r => `
-              <div class="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 text-xs">
-                <div class="font-semibold text-rose-300">Жалоба на ID: ${r.reported_tg_id}</div>
-                <div class="text-[11px] text-slate-400 mt-0.5">От: ${r.reporter_tg_id} • ${r.reason}</div>
-              </div>
-            `).join('') : '<div class="text-center text-xs text-slate-500 py-6">Жалоб нет</div>') : ''}
+            `).join('')}
           </div>
+        `;
+      } else if (state.adminSubTab === 'chats') {
+        if (state.adminSelectedPair) {
+          const conv = conversations.find(c => c.key === state.adminSelectedPair);
+          const msgs = conv ? conv.msgs : [];
+          contentHtml = `
+            <div class="space-y-3">
+              <button id="adm-chat-back" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                ← Назад к списку чатов
+              </button>
+              <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-bold text-white">
+                ${getUserLabel(conv.idA)} ↔ ${getUserLabel(conv.idB)}
+              </div>
+              <div class="space-y-2 max-h-96 overflow-y-auto">
+                ${msgs.map(m => `
+                  <div class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/70 flex items-start justify-between gap-2 text-xs">
+                    <div>
+                      <div class="text-[10px] font-bold text-rose-300">${getUserLabel(m.sender_tg_id)}</div>
+                      <div class="text-slate-200 mt-0.5">${m.text}</div>
+                    </div>
+                    <button data-mid="${m.id}" class="adm-del-msg px-2 py-1 rounded bg-rose-500/20 text-rose-300 text-[10px] shrink-0">Удалить</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          contentHtml = conversations.length ? `
+            <div class="space-y-2">
+              ${conversations.map(c => {
+                const last = c.msgs[c.msgs.length - 1];
+                return `
+                  <button data-ckey="${c.key}" class="adm-open-conv w-full p-3 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700 text-left transition">
+                    <div class="flex items-center justify-between text-xs font-bold text-white">
+                      <span>${getUserLabel(c.idA)} ↔ ${getUserLabel(c.idB)}</span>
+                      <span class="text-[10px] text-indigo-300">${c.msgs.length} сообщ.</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 truncate mt-1">${last ? last.text : ''}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          ` : '<div class="text-center text-xs text-slate-500 py-6">Переписок пока нет</div>';
+        }
+      } else if (state.adminSubTab === 'payments') {
+        contentHtml = payments.length ? `
+          <div class="space-y-2.5">
+            ${payments.map(pay => `
+              <div class="p-3 rounded-2xl bg-slate-800/70 border ${pay.status === 'pending' ? 'border-amber-500/40' : 'border-slate-700'} space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-white">${getUserLabel(pay.tg_id)}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold ${pay.status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                    ${pay.status === 'approved' ? 'Одобрено' : 'Ожидает'}
+                  </span>
+                </div>
+                <div class="text-[11px] text-slate-300">${pay.method} • <strong>${pay.amount}</strong></div>
+                <div class="text-[11px] text-slate-400 break-all">Чек/TX: ${pay.tx_ref}</div>
+                ${pay.status !== 'approved' ? `
+                  <button data-payid="${pay.id}" data-uid="${pay.tg_id}" class="adm-approve-pay w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs">
+                    Подтвердить оплату и выдать VIP
+                  </button>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div class="text-center text-xs text-slate-500 py-6">Заявок на оплату пока нет</div>';
+      } else if (state.adminSubTab === 'reports') {
+        contentHtml = reports.length ? `
+          <div class="space-y-2">
+            ${reports.map(r => `
+              <div class="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 text-xs flex items-center justify-between">
+                <div>
+                  <div class="font-semibold text-rose-300">Жалоба на ${getUserLabel(r.reported_tg_id)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">От: ${getUserLabel(r.reporter_tg_id)}</div>
+                </div>
+                <button data-uid="${r.reported_tg_id}" class="adm-del px-2.5 py-1.5 rounded-lg bg-rose-500 text-white text-[11px] font-semibold">Забанить</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div class="text-center text-xs text-slate-500 py-6">Жалоб нет</div>';
+      } else if (state.adminSubTab === 'settings') {
+        contentHtml = `
+          <form id="adm-settings-form" class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700 space-y-3 text-xs">
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Новый ПИН-код админки</label>
+              <input id="set-pin" type="text" value="${state.settings.adminPin}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Кошелек USDT (TRC-20)</label>
+              <input id="set-usdt" type="text" value="${state.settings.usdtWallet}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-[11px]" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Кошелек TON / USDT (TON)</label>
+              <input id="set-ton" type="text" value="${state.settings.tonWallet}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-[11px]" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Ник администратора в Telegram (для Stars)</label>
+              <input id="set-adm-user" type="text" value="${state.settings.adminUsername}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs">
+              Сохранить настройки
+            </button>
+          </form>
+        `;
+      }
+
+      main.innerHTML = `
+        <div class="space-y-3.5 animate-pop">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="shield" class="w-4 h-4 text-rose-400"></i> ${t('adminTitle')}
+            </h2>
+            <button id="admin-exit-btn" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Выйти</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="p-2.5 rounded-2xl bg-slate-800/80 border border-slate-700 text-center">
+              <div class="text-base font-extrabold text-white">${profiles.length}</div>
+              <div class="text-[10px] text-slate-400">${males}М / ${females}Ж</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-slate-800/80 border border-slate-700 text-center">
+              <div class="text-base font-extrabold text-amber-400">${premiums}</div>
+              <div class="text-[10px] text-slate-400">VIP</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-slate-800/80 border border-slate-700 text-center">
+              <div class="text-base font-extrabold text-rose-400">${likesCount}</div>
+              <div class="text-[10px] text-slate-400">Лайков</div>
+            </div>
+          </div>
+
+          <div class="flex gap-1 overflow-x-auto p-1 rounded-xl bg-slate-800">
+            <button data-asub="users" class="asub-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shrink-0 ${state.adminSubTab === 'users' ? 'bg-slate-700 text-white' : 'text-slate-400'}">Анкеты</button>
+            <button data-asub="chats" class="asub-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shrink-0 ${state.adminSubTab === 'chats' ? 'bg-slate-700 text-white' : 'text-slate-400'}">Чаты (${conversations.length})</button>
+            <button data-asub="payments" class="asub-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shrink-0 ${state.adminSubTab === 'payments' ? 'bg-slate-700 text-white' : 'text-slate-400'}">Оплаты ${pendingPays ? `(${pendingPays})` : ''}</button>
+            <button data-asub="reports" class="asub-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shrink-0 ${state.adminSubTab === 'reports' ? 'bg-slate-700 text-white' : 'text-slate-400'}">Жалобы (${reports.length})</button>
+            <button data-asub="settings" class="asub-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shrink-0 ${state.adminSubTab === 'settings' ? 'bg-slate-700 text-white' : 'text-slate-400'}">⚙ Пароль</button>
+          </div>
+
+          ${contentHtml}
         </div>
       `;
 
       document.getElementById('admin-exit-btn').addEventListener('click', () => {
-        state.tab = state.myProfile ? 'discover' : 'discover';
+        state.tab = 'discover';
         render();
       });
       document.querySelectorAll('.asub-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.adminSubTab = btn.dataset.asub;
+          state.adminSelectedPair = null;
           renderAdminPanel();
         });
       });
+
+      const searchEl = document.getElementById('admin-search-input');
+      if (searchEl) {
+        searchEl.addEventListener('input', (e) => {
+          state.adminSearch = e.target.value;
+          renderAdminPanel();
+        });
+      }
 
       document.querySelectorAll('.adm-prem').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -1462,6 +1972,69 @@
           showToast('Анкета удалена');
         });
       });
+
+      document.querySelectorAll('.adm-open-conv').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.adminSelectedPair = btn.dataset.ckey;
+          renderAdminPanel();
+        });
+      });
+      const backConv = document.getElementById('adm-chat-back');
+      if (backConv) {
+        backConv.addEventListener('click', () => {
+          state.adminSelectedPair = null;
+          renderAdminPanel();
+        });
+      }
+      document.querySelectorAll('.adm-del-msg').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!sb || !state.dbConnected) return;
+          await sb.from('messages').delete().eq('id', Number(btn.dataset.mid));
+          await loadAdminData();
+          renderAdminPanel();
+          showToast('Сообщение удалено');
+        });
+      });
+
+      document.querySelectorAll('.adm-approve-pay').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!sb || !state.dbConnected) return;
+          await Promise.all([
+            sb.from('payments').update({ status: 'approved' }).eq('id', Number(btn.dataset.payid)),
+            sb.from('profiles').update({ is_premium: true }).eq('tg_id', Number(btn.dataset.uid))
+          ]);
+          await loadAdminData();
+          renderAdminPanel();
+          showToast('Оплата одобрена, VIP выдан!');
+        });
+      });
+
+      const setForm = document.getElementById('adm-settings-form');
+      if (setForm) {
+        setForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const newPin = document.getElementById('set-pin').value.trim() || DEFAULT_PIN;
+          const newUsdt = document.getElementById('set-usdt').value.trim();
+          const newTon = document.getElementById('set-ton').value.trim();
+          const newAdmUser = document.getElementById('set-adm-user').value.trim();
+
+          state.settings.adminPin = newPin;
+          state.settings.usdtWallet = newUsdt;
+          state.settings.tonWallet = newTon;
+          state.settings.adminUsername = newAdmUser;
+          try { localStorage.setItem('shinosoi_admin_pin', newPin); } catch (err) {}
+
+          if (sb && state.dbConnected) {
+            await sb.from('app_settings').upsert([
+              { key: 'admin_pin', value: newPin },
+              { key: 'usdt_wallet', value: newUsdt },
+              { key: 'ton_wallet', value: newTon },
+              { key: 'admin_username', value: newAdmUser }
+            ], { onConflict: 'key' });
+          }
+          showToast('Настройки и пароль сохранены!');
+        });
+      }
     }
 
     function render() {
@@ -1499,6 +2072,7 @@
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         state.tab = btn.dataset.tab;
+        state.activeAiId = null;
         if (state.tab !== 'matches') {
           state.activeChatId = null;
           if (state.chatTimer) { clearInterval(state.chatTimer); state.chatTimer = null; }
