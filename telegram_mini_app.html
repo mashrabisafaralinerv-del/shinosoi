@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Шиносои! — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass {
+      background: rgba(30, 41, 59, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .card-shadow {
+      box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.55);
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-slate-950 text-slate-100">
+  <div id="app" class="w-full max-w-md min-h-screen flex flex-col bg-slate-900 relative overflow-hidden sm:border-x sm:border-slate-800">
+    <!-- Top Header -->
+    <header class="px-4 pt-3 pb-2.5 flex items-center justify-between border-b border-slate-800/80 glass sticky top-0 z-20">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/20">
+          <i data-lucide="heart" class="w-5 h-5 text-white fill-white/90"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight leading-none">Шиносои!</h1>
+          <p id="header-subtitle" class="text-[11px] text-slate-400 mt-0.5"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Role Switcher for Testing -->
+        <button id="role-toggle-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5"></button>
+        <!-- Language Toggle -->
+        <button id="lang-toggle-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+          RU
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Banner (Likes left / Free for girls) -->
+    <div id="status-bar" class="px-4 py-2 bg-slate-800/50 border-b border-slate-800/80 flex items-center justify-between text-xs">
+      <div id="status-text" class="flex items-center gap-1.5 text-slate-300"></div>
+      <button id="status-action-btn" class="font-semibold text-rose-400 hover:text-rose-300 transition hidden"></button>
+    </div>
+
+    <!-- Main View Container -->
+    <main id="main-content" class="flex-1 overflow-y-auto px-4 py-4 pb-24"></main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 w-full max-w-md glass border-t border-slate-800 px-2 py-2 flex justify-around items-center z-20">
+      <button data-tab="discover" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl transition">
+        <i data-lucide="flame" class="w-5 h-5"></i>
+        <span data-i18n="navDiscover" class="text-[11px] font-medium"></span>
+      </button>
+      <button data-tab="matches" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl transition relative">
+        <i data-lucide="message-circle-heart" class="w-5 h-5"></i>
+        <span data-i18n="navMatches" class="text-[11px] font-medium"></span>
+        <span id="matches-badge" class="hidden absolute top-1 right-3 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center"></span>
+      </button>
+      <button data-tab="profile" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl transition">
+        <i data-lucide="user-round" class="w-5 h-5"></i>
+        <span data-i18n="navProfile" class="text-[11px] font-medium"></span>
+      </button>
+    </nav>
+
+    <!-- Modal Overlay -->
+    <div id="modal-overlay" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-4">
+      <div id="modal-box" class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl animate-pop"></div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-medium text-white shadow-xl"></div>
+  </div>
+
+  <script>
+    // Safe Telegram WebApp initialization
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+      } catch (e) {}
+    }
+
+    const i18n = {
+      ru: {
+        subtitle: 'Проверенные знакомства',
+        roleMale: 'Парень',
+        roleFemale: 'Девушка',
+        navDiscover: 'Анкеты',
+        navMatches: 'Пары',
+        navProfile: 'Профиль',
+        freeForGirls: 'Для девушек: полный доступ бесплатно',
+        likesLeft: 'Бесплатных лайков сегодня:',
+        premiumActive: 'Премиум активен (Безлимит)',
+        upgradeBtn: 'Премиум',
+        cityAll: 'Все города',
+        goalAll: 'Любая цель',
+        goalSerious: 'Серьезные отношения',
+        goalChat: 'Общение и дружба',
+        verified: 'Проверено',
+        like: 'Нравится',
+        skip: 'Пропустить',
+        noMoreTitle: 'Анкеты в этом фильтре закончились',
+        noMoreDesc: 'Попробуйте изменить город или сбросить фильтры, чтобы увидеть больше людей.',
+        resetFilters: 'Сбросить фильтры',
+        matchTitle: 'Взаимная симпатия!',
+        matchDesc: 'Вы понравились друг другу. Напишите первое сообщение прямо сейчас.',
+        openChat: 'Написать',
+        keepBrowsing: 'Смотреть дальше',
+        matchesEmpty: 'Пока нет взаимных симпатий. Ставьте лайки в разделе «Анкеты»!',
+        chatPlaceholder: 'Напишите сообщение...',
+        send: 'Отправить',
+        back: 'Назад',
+        profileTitle: 'Ваш профиль',
+        nameLabel: 'Имя',
+        ageLabel: 'Возраст',
+        cityLabel: 'Город',
+        goalLabel: 'Цель знакомства',
+        bioLabel: 'О себе',
+        saveProfile: 'Сохранить профиль',
+        profileSaved: 'Профиль обновлен',
+        verifyTitle: 'Фото-верификация',
+        verifyDesc: 'Подтвердите личность селфи, чтобы получить галочку доверия и защиту от фейков.',
+        verifyDone: 'Личность подтверждена',
+        verifyBtn: 'Пройти проверку',
+        premiumTitle: 'Премиум-доступ',
+        premiumDesc: 'Безлимитные лайки, просмотр симпатий и приоритет в ленте для мужских анкет.',
+        premiumPrice: '30 сомони / месяц',
+        activateDemo: 'Активировать (Демо)',
+        close: 'Закрыть',
+        limitTitle: 'Лимит лайков исчерпан',
+        limitDesc: 'Вы использовали все 5 бесплатных лайков на сегодня. Подключите Премиум, чтобы ставить лайки без ограничений.',
+        demoTip: 'Режим теста: нажмите на кнопку «Парень / Девушка» вверху, чтобы проверить обе роли.',
+        girlsFreeNote: 'Для женских анкет после верификации все функции бесплатны.'
+      },
+      tj: {
+        subtitle: 'Шиносоии боэътимод',
+        roleMale: 'Писар',
+        roleFemale: 'Духтар',
+        navDiscover: 'Анкетаҳо',
+        navMatches: 'Ҷуфтҳо',
+        navProfile: 'Профил',
+        freeForGirls: 'Барои духтарон: дастрасии пурра ройгон',
+        likesLeft: 'Лайкҳои ройгони имрӯза:',
+        premiumActive: 'Премиум фаъол (Белимит)',
+        upgradeBtn: 'Премиум',
+        cityAll: 'Ҳамаи шаҳрҳо',
+        goalAll: 'Ҳамаи мақсадҳо',
+        goalSerious: 'Муносибатҳои ҷиддӣ',
+        goalChat: 'Суҳбат ва дӯстӣ',
+        verified: 'Тасдиқшуда',
+        like: 'Маъқул',
+        skip: 'Гузаштан',
+        noMoreTitle: 'Анкетаҳо бо ин филтр тамом шуданд',
+        noMoreDesc: 'Барои дидани одамони бештар шаҳрро иваз кунед ё филтрҳоро тоза кунед.',
+        resetFilters: 'Тоза кардани филтр',
+        matchTitle: 'Мувофиқат!',
+        matchDesc: 'Шумо ба ҳамдигар маъқул шудед. Ҳоло паёми аввалро нависед.',
+        openChat: 'Навиштан',
+        keepBrowsing: 'Идома додан',
+        matchesEmpty: 'Ҳанӯз ҷуфти мувофиқ нест. Дар бахши «Анкетаҳо» лайк гузоред!',
+        chatPlaceholder: 'Паём нависед...',
+        send: 'Фиристодан',
+        back: 'Бозгашт',
+        profileTitle: 'Профили шумо',
+        nameLabel: 'Ном',
+        ageLabel: 'Синну сол',
+        cityLabel: 'Шаҳр',
+        goalLabel: 'Мақсади шиносоӣ',
+        bioLabel: 'Дар бораи худ',
+        saveProfile: 'Захира кардан',
+        profileSaved: 'Профил нав карда шуд',
+        verifyTitle: 'Тасдиқи акс',
+        verifyDesc: 'Шахсияти худро бо селфи тасдиқ кунед, то нишони боэътимод гиред.',
+        verifyDone: 'Шахсият тасдиқ шудааст',
+        verifyBtn: 'Гузаштан аз санҷиш',
+        premiumTitle: 'Дастрасии Премиум',
+        premiumDesc: 'Лайкҳои бемаҳдуд ва афзалият дар намоиш барои анкетаҳои мардона.',
+        premiumPrice: '30 сомонӣ / моҳ',
+        activateDemo: 'Фаъол кардан (Демо)',
+        close: 'Пӯшидан',
+        limitTitle: 'Маҳдудияти лайк тамом шуд',
+        limitDesc: 'Шумо 5 лайки ройгони имрӯзаро истифода бурдед. Барои лайкҳои бемаҳдуд Премиумро фаъол кунед.',
+        demoTip: 'Реҷаи санҷиш: барои дидани фарқият тугмаи «Писар / Духтар»-ро дар боло пахш кунед.',
+        girlsFreeNote: 'Барои духтарон пас аз тасдиқи акс ҳамаи имкониятҳо ройгонанд.'
+      }
+    };
+
+    const sampleProfiles = [
+      {
+        id: 1,
+        gender: 'female',
+        name: 'Мадина',
+        age: 23,
+        city: 'Душанбе',
+        goal: 'serious',
+        verified: true,
+        initials: 'МА',
+        gradient: 'from-rose-500 via-pink-500 to-amber-500',
+        interests: ['Кофе', 'Книги', 'Дизайн'],
+        bioRu: 'Работаю графическим дизайнером в Душанбе. Ценю честность, чувство юмора и спокойные прогулки по вечерам.',
+        bioTj: 'Дар Душанбе ҳамчун дизайнери графикӣ кор мекунам. Ростқавлӣ ва сайругашти оромро қадр мекунам.',
+        likesBack: true
+      },
+      {
+        id: 2,
+        gender: 'female',
+        name: 'Нилуфар',
+        age: 25,
+        city: 'Душанбе',
+        goal: 'serious',
+        verified: true,
+        initials: 'НИ',
+        gradient: 'from-violet-600 via-fuchsia-500 to-rose-400',
+        interests: ['Путешествия', 'Кулинария', 'Английский'],
+        bioRu: 'Преподаю английский язык. Ищу серьезного и доброго человека для создания семьи.',
+        bioTj: 'Забони англисӣ дарс медиҳам. Инсони ҷиддӣ ва меҳрубонро барои оиладорӣ меҷӯям.',
+        likesBack: true
+      },
+      {
+        id: 3,
+        gender: 'female',
+        name: 'Шахноза',
+        age: 21,
+        city: 'Худжанд',
+        goal: 'chat',
+        verified: true,
+        initials: 'ША',
+        gradient: 'from-emerald-500 via-teal-500 to-cyan-500',
+        interests: ['Музыка', 'Кино', 'Спорт'],
+        bioRu: 'Студентка, люблю активный отдых и новые знакомства с интересными людьми.',
+        bioTj: 'Донишҷӯ ҳастам, истироҳати фаъол ва шиносоӣ бо одамони шавқоварро дӯст медорам.',
+        likesBack: false
+      },
+      {
+        id: 4,
+        gender: 'male',
+        name: 'Амир',
+        age: 26,
+        city: 'Душанбе',
+        goal: 'serious',
+        verified: true,
+        initials: 'АМ',
+        gradient: 'from-sky-500 via-blue-600 to-indigo-600',
+        interests: ['IT', 'Горы', 'Футбол'],
+        bioRu: 'Разработчик, люблю походы в Варзоб и спокойное общение без пустых слов.',
+        bioTj: 'Барномасоз ҳастам, сайругашт ба Варзоб ва муоширати самимиро дӯст медорам.',
+        likesBack: true
+      },
+      {
+        id: 5,
+        gender: 'male',
+        name: 'Фаррух',
+        age: 28,
+        city: 'Бохтар',
+        goal: 'serious',
+        verified: true,
+        initials: 'ФА',
+        gradient: 'from-amber-500 via-orange-500 to-red-500',
+        interests: ['Бизнес', 'Авто', 'Семья'],
+        bioRu: 'Развиваю свое дело. Настроен на серьезное знакомство и уважительное отношение.',
+        bioTj: 'Соҳибкор ҳастам. Мақсадам шиносоии ҷиддӣ ва эҳтироми ҳамдигар аст.',
+        likesBack: true
+      }
+    ];
+
+    const state = {
+      lang: 'ru',
+      role: 'male', // 'male' or 'female'
+      tab: 'discover', // 'discover' | 'matches' | 'profile'
+      freeLikesLeft: 5,
+      isPremium: false,
+      verified: false,
+      cityFilter: 'all',
+      goalFilter: 'all',
+      seenIds: [],
+      matches: [],
+      activeChatId: null,
+      chats: {},
+      userProfile: {
+        name: 'Рустам',
+        age: 25,
+        city: 'Душанбе',
+        goal: 'serious',
+        bio: 'Люблю технологии, кофе и искреннее общение.'
+      }
+    };
+
+    try {
+      const saved = localStorage.getItem('shinosoi_demo_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        Object.assign(state, parsed);
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem('shinosoi_demo_v1', JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function t(key) {
+      return i18n[state.lang][key] || key;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function openModal(html) {
+      document.getElementById('modal-box').innerHTML = html;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    document.getElementById('modal-overlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-overlay') closeModal();
+    });
+
+    function getAvailableProfiles() {
+      const targetGender = state.role === 'male' ? 'female' : 'male';
+      return sampleProfiles.filter(p => {
+        if (p.gender !== targetGender) return false;
+        if (state.seenIds.includes(p.id)) return false;
+        if (state.cityFilter !== 'all' && p.city !== state.cityFilter) return false;
+        if (state.goalFilter !== 'all' && p.goal !== state.goalFilter) return false;
+        return true;
+      });
+    }
+
+    function renderHeaderAndNav() {
+      document.getElementById('header-subtitle').textContent = t('subtitle');
+      document.getElementById('lang-toggle-btn').textContent = state.lang.toUpperCase();
+
+      const roleBtn = document.getElementById('role-toggle-btn');
+      if (state.role === 'male') {
+        roleBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-sky-500/40 bg-sky-500/15 text-sky-300 flex items-center gap-1.5 transition';
+        roleBtn.innerHTML = `<i data-lucide="user" class="w-3.5 h-3.5"></i> ${t('roleMale')}`;
+      } else {
+        roleBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-rose-500/40 bg-rose-500/15 text-rose-300 flex items-center gap-1.5 transition';
+        roleBtn.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> ${t('roleFemale')}`;
+      }
+
+      const statusText = document.getElementById('status-text');
+      const statusBtn = document.getElementById('status-action-btn');
+      if (state.role === 'female') {
+        statusText.innerHTML = `<i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> <span>${t('freeForGirls')}</span>`;
+        statusBtn.classList.add('hidden');
+      } else if (state.isPremium) {
+        statusText.innerHTML = `<i data-lucide="crown" class="w-4 h-4 text-amber-400"></i> <span class="text-amber-300 font-semibold">${t('premiumActive')}</span>`;
+        statusBtn.classList.add('hidden');
+      } else {
+        statusText.innerHTML = `<i data-lucide="heart" class="w-3.5 h-3.5 text-rose-400"></i> <span>${t('likesLeft')} <strong class="text-white">${state.freeLikesLeft}</strong></span>`;
+        statusBtn.textContent = t('upgradeBtn');
+        statusBtn.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.className = `nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl transition relative ${
+          active ? 'text-rose-400 bg-rose-500/10' : 'text-slate-400 hover:text-slate-200'
+        }`;
+      });
+
+      const badge = document.getElementById('matches-badge');
+      if (state.matches.length > 0) {
+        badge.textContent = state.matches.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function showPremiumModal(limitReached = false) {
+      openModal(`
+        <div class="text-center">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-rose-500 flex items-center justify-center mb-3 shadow-lg">
+            <i data-lucide="crown" class="w-6 h-6 text-white"></i>
+          </div>
+          <h3 class="text-lg font-bold text-white">${limitReached ? t('limitTitle') : t('premiumTitle')}</h3>
+          <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">${limitReached ? t('limitDesc') : t('premiumDesc')}</p>
+          <div class="mt-4 p-3 rounded-xl bg-slate-800/80 border border-slate-700">
+            <div class="text-sm font-bold text-amber-300">${t('premiumPrice')}</div>
+          </div>
+          <div class="mt-4 flex flex-col gap-2">
+            <button id="modal-activate-premium" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 font-semibold text-sm text-white shadow-lg">
+              ${t('activateDemo')}
+            </button>
+            <button id="modal-close-btn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">
+              ${t('close')}
+            </button>
+          </div>
+        </div>
+      `);
+      document.getElementById('modal-activate-premium').addEventListener('click', () => {
+        state.isPremium = true;
+        saveState();
+        closeModal();
+        render();
+        showToast(t('premiumActive'));
+      });
+      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+    }
+
+    function handleAction(profileId, isLike) {
+      const profile = sampleProfiles.find(p => p.id === profileId);
+      if (!profile) return;
+
+      if (isLike && state.role === 'male' && !state.isPremium) {
+        if (state.freeLikesLeft <= 0) {
+          showPremiumModal(true);
+          return;
+        }
+        state.freeLikesLeft -= 1;
+      }
+
+      state.seenIds.push(profileId);
+
+      if (isLike && profile.likesBack) {
+        if (!state.matches.includes(profileId)) {
+          state.matches.push(profileId);
+          state.chats[profileId] = [
+            {
+              sender: 'them',
+              text: state.lang === 'ru'
+                ? `Привет! Рад(а) взаимной симпатии 😊`
+                : `Салом! Аз мувофиқат хеле хурсандам 😊`
+            }
+          ];
+        }
+        saveState();
+        render();
+        openModal(`
+          <div class="text-center">
+            <div class="w-14 h-14 mx-auto rounded-full bg-gradient-to-br ${profile.gradient} flex items-center justify-center text-lg font-extrabold text-white shadow-xl mb-3">
+              ${profile.initials}
+            </div>
+            <h3 class="text-xl font-extrabold text-white">${t('matchTitle')}</h3>
+            <p class="text-xs text-slate-300 mt-1.5">${profile.name}, ${profile.age} • ${profile.city}</p>
+            <p class="text-xs text-slate-400 mt-2">${t('matchDesc')}</p>
+            <div class="mt-5 flex flex-col gap-2">
+              <button id="match-chat-btn" class="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 font-semibold text-sm text-white">
+                ${t('openChat')}
+              </button>
+              <button id="match-continue-btn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">
+                ${t('keepBrowsing')}
+              </button>
+            </div>
+          </div>
+        `);
+        document.getElementById('match-chat-btn').addEventListener('click', () => {
+          closeModal();
+          state.tab = 'matches';
+          state.activeChatId = profileId;
+          render();
+        });
+        document.getElementById('match-continue-btn').addEventListener('click', closeModal);
+      } else {
+        saveState();
+        render();
+      }
+    }
+
+    function renderDiscover() {
+      const main = document.getElementById('main-content');
+      const list = getAvailableProfiles();
+      const card = list[0];
+
+      const filtersHtml = `
+        <div class="grid grid-cols-2 gap-2 mb-4">
+          <select id="filter-city" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-rose-500">
+            <option value="all" ${state.cityFilter === 'all' ? 'selected' : ''}>${t('cityAll')}</option>
+            <option value="Душанбе" ${state.cityFilter === 'Душанбе' ? 'selected' : ''}>Душанбе</option>
+            <option value="Худжанд" ${state.cityFilter === 'Худжанд' ? 'selected' : ''}>Худжанд</option>
+            <option value="Бохтар" ${state.cityFilter === 'Бохтар' ? 'selected' : ''}>Бохтар</option>
+          </select>
+          <select id="filter-goal" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-rose-500">
+            <option value="all" ${state.goalFilter === 'all' ? 'selected' : ''}>${t('goalAll')}</option>
+            <option value="serious" ${state.goalFilter === 'serious' ? 'selected' : ''}>${t('goalSerious')}</option>
+            <option value="chat" ${state.goalFilter === 'chat' ? 'selected' : ''}>${t('goalChat')}</option>
+          </select>
+        </div>
+      `;
+
+      if (!card) {
+        main.innerHTML = `
+          ${filtersHtml}
+          <div class="mt-8 p-6 rounded-3xl bg-slate-800/50 border border-slate-800 text-center animate-pop">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-800 flex items-center justify-center mb-3 text-slate-400">
+              <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <h2 class="text-base font-bold text-white">${t('noMoreTitle')}</h2>
+            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">${t('noMoreDesc')}</p>
+            <button id="reset-feed-btn" class="mt-4 px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-xs font-semibold text-white transition">
+              ${t('resetFilters')}
+            </button>
+          </div>
+          <p class="mt-4 text-[11px] text-center text-slate-500">${t('demoTip')}</p>
+        `;
+        document.getElementById('reset-feed-btn').addEventListener('click', () => {
+          state.seenIds = [];
+          state.cityFilter = 'all';
+          state.goalFilter = 'all';
+          saveState();
+          render();
+        });
+      } else {
+        const bio = state.lang === 'ru' ? card.bioRu : card.bioTj;
+        const goalLabel = card.goal === 'serious' ? t('goalSerious') : t('goalChat');
+        main.innerHTML = `
+          ${filtersHtml}
+          <div class="rounded-3xl overflow-hidden bg-slate-800 border border-slate-700/80 card-shadow animate-pop">
+            <div class="h-56 bg-gradient-to-br ${card.gradient} relative p-5 flex flex-col justify-between">
+              <div class="flex justify-between items-start">
+                <span class="px-2.5 py-1 rounded-full bg-black/30 backdrop-blur-md text-[11px] font-medium text-white flex items-center gap-1">
+                  <i data-lucide="map-pin" class="w-3 h-3"></i> ${card.city}
+                </span>
+                ${card.verified ? `
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-500/90 text-[11px] font-semibold text-white flex items-center gap-1">
+                    <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> ${t('verified')}
+                  </span>
+                ` : ''}
+              </div>
+
+              <div class="flex items-end gap-3.5">
+                <div class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-2xl font-extrabold text-white shadow-lg">
+                  ${card.initials}
+                </div>
+                <div class="text-white">
+                  <h2 class="text-2xl font-extrabold leading-tight">${card.name}, ${card.age}</h2>
+                  <p class="text-xs text-white/85 font-medium mt-0.5">${goalLabel}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4">
+              <p class="text-sm text-slate-200 leading-relaxed">${bio}</p>
+              <div class="flex flex-wrap gap-1.5 mt-3">
+                ${card.interests.map(tag => `<span class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700 text-[11px] text-slate-300">${tag}</span>`).join('')}
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 mt-5">
+                <button id="skip-btn" class="py-3 rounded-2xl bg-slate-900 hover:bg-slate-950 border border-slate-700 text-slate-300 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                  <i data-lucide="x" class="w-5 h-5 text-slate-400"></i> ${t('skip')}
+                </button>
+                <button id="like-btn" class="py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-500/25 transition active:scale-95">
+                  <i data-lucide="heart" class="w-5 h-5 fill-white/90"></i> ${t('like')}
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="mt-4 text-[11px] text-center text-slate-500">${t('demoTip')}</p>
+        `;
+        document.getElementById('skip-btn').addEventListener('click', () => handleAction(card.id, false));
+        document.getElementById('like-btn').addEventListener('click', () => handleAction(card.id, true));
+      }
+
+      document.getElementById('filter-city').addEventListener('change', (e) => {
+        state.cityFilter = e.target.value;
+        saveState();
+        render();
+      });
+      document.getElementById('filter-goal').addEventListener('change', (e) => {
+        state.goalFilter = e.target.value;
+        saveState();
+        render();
+      });
+    }
+
+    function renderMatches() {
+      const main = document.getElementById('main-content');
+      if (state.activeChatId) {
+        const partner = sampleProfiles.find(p => p.id === state.activeChatId);
+        const messages = state.chats[state.activeChatId] || [];
+        main.innerHTML = `
+          <div class="flex flex-col h-[calc(100vh-12rem)] animate-pop">
+            <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
+              <button id="chat-back-btn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              </button>
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br ${partner.gradient} flex items-center justify-center text-xs font-bold text-white">
+                ${partner.initials}
+              </div>
+              <div>
+                <div class="text-sm font-bold text-white">${partner.name}, ${partner.age}</div>
+                <div class="text-[11px] text-slate-400">${partner.city}</div>
+              </div>
+            </div>
+
+            <div id="chat-messages" class="flex-1 overflow-y-auto py-4 space-y-2.5">
+              ${messages.map(m => `
+                <div class="flex ${m.sender === 'me' ? 'justify-end' : 'justify-start'}">
+                  <div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-sm ${
+                    m.sender === 'me'
+                      ? 'bg-rose-500 text-white rounded-br-sm'
+                      : 'bg-slate-800 text-slate-200 rounded-bl-sm'
+                  }">${m.text}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <form id="chat-form" class="flex gap-2 pt-2 border-t border-slate-800">
+              <input id="chat-input" type="text" placeholder="${t('chatPlaceholder')}" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm">
+                <i data-lucide="send" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
+        `;
+        document.getElementById('chat-back-btn').addEventListener('click', () => {
+          state.activeChatId = null;
+          render();
+        });
+        document.getElementById('chat-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('chat-input');
+          const txt = input.value.trim();
+          if (!txt) return;
+          if (!state.chats[state.activeChatId]) state.chats[state.activeChatId] = [];
+          state.chats[state.activeChatId].push({ sender: 'me', text: txt });
+          saveState();
+          render();
+        });
+        return;
+      }
+
+      const matchedProfiles = sampleProfiles.filter(p => state.matches.includes(p.id));
+      if (matchedProfiles.length === 0) {
+        main.innerHTML = `
+          <div class="mt-8 p-6 rounded-3xl bg-slate-800/50 border border-slate-800 text-center animate-pop">
+            <i data-lucide="message-circle-heart" class="w-10 h-10 mx-auto text-slate-500 mb-3"></i>
+            <p class="text-sm text-slate-300 leading-relaxed">${t('matchesEmpty')}</p>
+          </div>
+        `;
+        return;
+      }
+
+      main.innerHTML = `
+        <div class="space-y-2.5 animate-pop">
+          ${matchedProfiles.map(p => {
+            const msgs = state.chats[p.id] || [];
+            const last = msgs[msgs.length - 1];
+            return `
+              <button data-chat-id="${p.id}" class="open-chat-item w-full p-3.5 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 flex items-center gap-3 text-left transition">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${p.gradient} flex items-center justify-center font-bold text-white shrink-0">
+                  ${p.initials}
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-sm text-white">${p.name}, ${p.age}</span>
+                    <span class="text-[11px] text-slate-400">${p.city}</span>
+                  </div>
+                  <p class="text-xs text-slate-400 truncate mt-0.5">${last ? last.text : ''}</p>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+      document.querySelectorAll('.open-chat-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeChatId = Number(btn.dataset.chatId);
+          render();
+        });
+      });
+    }
+
+    function renderProfile() {
+      const main = document.getElementById('main-content');
+      const p = state.userProfile;
+      main.innerHTML = `
+        <div class="space-y-4 animate-pop">
+          <div class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700/80">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold text-white">${t('profileTitle')}</h2>
+              <span class="text-xs px-2.5 py-1 rounded-full ${state.verified ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'} font-semibold">
+                ${state.verified ? t('verifyDone') : t('verifyBtn')}
+              </span>
+            </div>
+
+            <form id="profile-form" class="space-y-3">
+              <div class="grid grid-cols-3 gap-2.5">
+                <div class="col-span-2">
+                  <label class="text-[11px] text-slate-400 block mb-1">${t('nameLabel')}</label>
+                  <input id="pf-name" type="text" value="${p.name}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+                </div>
+                <div>
+                  <label class="text-[11px] text-slate-400 block mb-1">${t('ageLabel')}</label>
+                  <input id="pf-age" type="number" min="18" max="80" value="${p.age}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="text-[11px] text-slate-400 block mb-1">${t('cityLabel')}</label>
+                  <select id="pf-city" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                    <option value="Душанбе" ${p.city === 'Душанбе' ? 'selected' : ''}>Душанбе</option>
+                    <option value="Худжанд" ${p.city === 'Худжанд' ? 'selected' : ''}>Худжанд</option>
+                    <option value="Бохтар" ${p.city === 'Бохтар' ? 'selected' : ''}>Бохтар</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[11px] text-slate-400 block mb-1">${t('goalLabel')}</label>
+                  <select id="pf-goal" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                    <option value="serious" ${p.goal === 'serious' ? 'selected' : ''}>${t('goalSerious')}</option>
+                    <option value="chat" ${p.goal === 'chat' ? 'selected' : ''}>${t('goalChat')}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">${t('bioLabel')}</label>
+                <textarea id="pf-bio" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">${p.bio}</textarea>
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-sm font-semibold text-white transition">
+                ${t('saveProfile')}
+              </button>
+            </form>
+          </div>
+
+          <!-- Verification Box -->
+          <div class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700/80 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="camera" class="w-4 h-4 text-emerald-400"></i> ${t('verifyTitle')}
+              </h3>
+              <p class="text-xs text-slate-400 mt-1">${t('verifyDesc')}</p>
+            </div>
+            <button id="verify-btn" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold ${state.verified ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-500 text-white'}">
+              ${state.verified ? '✓' : t('verifyBtn')}
+            </button>
+          </div>
+
+          <!-- Monetization Box -->
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-800/60 border border-amber-500/30">
+            <h3 class="text-sm font-bold text-amber-300 flex items-center gap-1.5">
+              <i data-lucide="crown" class="w-4 h-4"></i> ${t('premiumTitle')}
+            </h3>
+            <p class="text-xs text-slate-300 mt-1">${state.role === 'female' ? t('girlsFreeNote') : t('premiumDesc')}</p>
+            ${state.role === 'male' && !state.isPremium ? `
+              <button id="profile-premium-btn" class="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 text-xs font-bold text-white">
+                ${t('upgradeBtn')} — ${t('premiumPrice')}
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('profile-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.userProfile.name = document.getElementById('pf-name').value.trim() || 'User';
+        state.userProfile.age = Number(document.getElementById('pf-age').value) || 25;
+        state.userProfile.city = document.getElementById('pf-city').value;
+        state.userProfile.goal = document.getElementById('pf-goal').value;
+        state.userProfile.bio = document.getElementById('pf-bio').value.trim();
+        saveState();
+        showToast(t('profileSaved'));
+      });
+
+      document.getElementById('verify-btn').addEventListener('click', () => {
+        state.verified = true;
+        saveState();
+        render();
+        showToast(t('verifyDone'));
+      });
+
+      const premBtn = document.getElementById('profile-premium-btn');
+      if (premBtn) premBtn.addEventListener('click', () => showPremiumModal(false));
+    }
+
+    function render() {
+      renderHeaderAndNav();
+      if (state.tab === 'discover') renderDiscover();
+      else if (state.tab === 'matches') renderMatches();
+      else renderProfile();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('lang-toggle-btn').addEventListener('click', () => {
+      state.lang = state.lang === 'ru' ? 'tj' : 'ru';
+      saveState();
+      render();
+    });
+
+    document.getElementById('role-toggle-btn').addEventListener('click', () => {
+      state.role = state.role === 'male' ? 'female' : 'male';
+      state.seenIds = [];
+      saveState();
+      render();
+    });
+
+    document.getElementById('status-action-btn').addEventListener('click', () => showPremiumModal(false));
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tab = btn.dataset.tab;
+        if (state.tab !== 'matches') state.activeChatId = null;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
